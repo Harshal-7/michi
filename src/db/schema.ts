@@ -890,3 +890,26 @@ export const gameAnswers = pgTable(
   },
   (t) => [primaryKey({ columns: [t.runId, t.position] })],
 );
+
+// ---------------------------------------------------------------------------
+// Verb forms practice (/learn/verbs, added 29 Nov 2026)
+
+/**
+ * Right and wrong counts per verb and form from the verb lessons' practice, for each lesson's
+ * "solid" mark and for asking missed ones first. `verb` is the dictionary form as written (書く),
+ * `form` a form key from src/lib/learn/verbs.ts or "group" for the groups lesson; both are
+ * checked by the API, since verbs live in code, not in `items`. Practice never touches reviews.
+ */
+export const verbProgress = pgTable(
+  "verb_progress",
+  {
+    verb: text().notNull(),
+    form: text().notNull(),
+    right: integer().notNull().default(0),
+    wrong: integer().notNull().default(0),
+    /** Whether the latest answer was right. */
+    lastRight: boolean().notNull(),
+    lastAt: at().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.verb, t.form] }), check("verb_progress_counts", sql`${t.right} >= 0 and ${t.wrong} >= 0`)],
+);
