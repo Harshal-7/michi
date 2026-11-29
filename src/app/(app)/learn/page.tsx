@@ -50,7 +50,7 @@ export default async function LearnPage() {
     { href: "/learn/kana/hiragana", label: "Hiragana", note: kanaNote(hiragana), glyph: "あ", cover: "blue" },
     { href: "/learn/kana/katakana", label: "Katakana", note: kanaNote(katakana), glyph: "ア", cover: "peri" },
     { href: ROUTES.kanaGame, label: "Kana game", note: "read a kana and type it, or hear it and find it", glyph: "か", cover: "butter" },
-    { href: "/learn/verbs", label: "Verb forms", note: <Mixed text="the 3 groups; ます, ない, て and た" />, glyph: "て", cover: "mint" },
+    { href: ROUTES.verbs, label: "Verb forms", note: <Mixed text="the 3 groups, then ます, ない, て… with practice" />, glyph: "て", cover: "mint" },
     { href: ROUTES.vocab, label: "Vocabulary", note: "type the meaning or the word · N5 to N3", glyph: "語", cover: "pink" },
     {
       href: ROUTES.grammar,

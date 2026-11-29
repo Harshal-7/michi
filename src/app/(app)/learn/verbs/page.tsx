@@ -1,160 +1,101 @@
 import type { Metadata } from "next";
 
+import { LessonGlyph, LEVEL_COVER, StatusChip, statusLine } from "@/components/learn/verbs/parts";
+import { VerbTable } from "@/components/learn/verbs/verb-table";
+import { Rabbit } from "@/components/ui/art/rabbit";
 import { BackLink } from "@/components/ui/back-link";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Mixed, Ruby } from "@/components/ui/ruby";
-import { PageHeader } from "@/components/ui/page-header";
+import { List, ListRow } from "@/components/ui/list-row";
+import { PageHeader, SectionTitle } from "@/components/ui/page-header";
+import { Mixed } from "@/components/ui/ruby";
 import { getDb } from "@/db/client";
 import { getSettings } from "@/db/settings";
 import { requireSignedIn } from "@/lib/auth/session";
-import { conjugate, FORM_GUIDES, GROUP_NOTES, TE_ENDINGS, type Verb, VERBS } from "@/lib/learn/verbs";
+import { LESSONS, lessonStatus, nextLesson, PATH_LEVELS } from "@/lib/learn/verb-lessons";
+import { loadVerbProgress } from "@/lib/learn/verb-progress";
 import { ROUTES } from "@/lib/planner/day-plan";
 
 export const metadata: Metadata = { title: "Verb forms" };
 
-const card = "flex flex-col gap-2";
-const COLUMNS = [
-  { form: "masu", label: "ます" },
-  { form: "nai", label: "ない" },
-  { form: "te", label: "て" },
-  { form: "ta", label: "た" },
-] as const;
-
 /**
- * Verb forms (Learn): the three groups, how each N5 form is made, and a table of examples. On a
- * wide screen the groups and form guides flow in two columns, with the full table under them.
+ * Verb forms (Learn): the path from the three groups to every form up to N3, one lesson at a time,
+ * each with where you are with it, the next one up top, and a table to look a verb up. Phone: the
+ * levels stacked; laptop: two columns.
  */
 export default async function VerbsPage() {
   await requireSignedIn();
-  const { furigana } = await getSettings(getDb());
-  const teExample = (from: string) => VERBS.find((v) => v.group === 1 && v.ending.endsWith(from) && v.base !== "行");
+  const db = getDb();
+  const [{ furigana }, progress] = await Promise.all([getSettings(db), loadVerbProgress(db)]);
+  const next = nextLesson(progress);
+  const nextStatus = next && lessonStatus(next, progress);
 
   return (
-    <div data-wide className="flex w-full flex-col gap-4 wide:gap-5">
+    <div data-wide className="flex w-full flex-col gap-4 laptop:gap-6">
       <header className="flex flex-col gap-1">
         <BackLink href={ROUTES.learn}>Learn</BackLink>
-        <PageHeader title="Verb forms" sub="The three groups and the forms N5 grammar is built on" />
+        <PageHeader title="Verb forms" sub="The three groups first, then one form at a time, N5 to N3" />
       </header>
 
-      <div className="flex flex-col gap-4 wide:block wide:columns-2 wide:gap-5 wide:[&>section]:mb-5 wide:[&>section]:break-inside-avoid">
-      <Card className={card}>
-        <h2 className="m-0 text-title font-bold">Three groups</h2>
-        {GROUP_NOTES.map((g, i) => (
-          <div key={g.group} className={`flex flex-col gap-0.5 ${i ? "border-t-[1.5px] border-line pt-2.5" : ""}`}>
-            <h3 className="m-0 text-body font-bold">
-              <Mixed text={g.title} />
-            </h3>
-            <p className="m-0 text-meta leading-ja text-ink2">
-              <Mixed text={g.body} furigana={furigana} />
-            </p>
-          </div>
-        ))}
-      </Card>
-
-      {FORM_GUIDES.map((guide) => (
-        <Card key={guide.form} className={card}>
-          <h2 className="m-0 text-title font-bold">
-            <Mixed text={guide.title} />
+      {next && nextStatus ? (
+        <Card aria-labelledby="next-up" className="relative mt-1.5 flex flex-col gap-3 laptop:mt-0 laptop:p-6">
+          <Rabbit pose="reading" size={88} className="absolute -top-1.5 right-3 laptop:top-2 laptop:right-5" />
+          <h2 id="next-up" className="m-0 pr-24 text-title font-black">
+            {nextStatus.state === "new" ? "Next up" : "Keep going"}
           </h2>
-          <p className="m-0 text-body leading-ja">
-            <Mixed text={guide.use} furigana={furigana} />
-          </p>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {guide.rules.map((rule) => (
-              <li key={rule} className="text-meta leading-ja text-ink2">
-                <Mixed text={rule} furigana={furigana} />
-              </li>
-            ))}
-          </ul>
-          {guide.form === "te" && (
-            <table className="w-full border-collapse text-body">
-              <caption className="sr-only">
-                Group 1 <span lang="ja">て</span>-forms by the last sound
-              </caption>
-              <thead>
-                <tr className="text-left text-meta text-ink2">
-                  <th className="py-1 font-bold">Ends in</th>
-                  <th className="py-1 font-bold">
-                    <span lang="ja">て</span>-form
-                  </th>
-                  <th className="py-1 font-bold">Example</th>
-                </tr>
-              </thead>
-              <tbody>
-                {TE_ENDINGS.map((t) => {
-                  const v = teExample(t.from[0]);
+          <div className="flex items-center gap-3 pr-20">
+            <LessonGlyph glyph={next.glyph} cover={LEVEL_COVER[next.level]} />
+            <div className="flex min-w-0 flex-col">
+              <p className="m-0 text-lead font-bold">
+                <Mixed text={next.title} /> <span className="font-medium text-ink2">· {next.sub}</span>
+              </p>
+              <p className="m-0 text-meta text-ink2">
+                {next.level} · {statusLine(nextStatus)}
+              </p>
+            </div>
+          </div>
+          <Button href={`${ROUTES.verbs}/${next.id}`} size="lg" full iconEnd="arrow-right" className="laptop:self-start laptop:px-8">
+            {nextStatus.state === "new" ? "Start" : "Continue"}
+          </Button>
+        </Card>
+      ) : (
+        <Card className="flex items-center gap-4">
+          <Rabbit pose="cheering" size={72} />
+          <p className="m-0 text-body font-bold">Every lesson is solid. Use the mixes to keep them that way.</p>
+        </Card>
+      )}
+
+      <div className="flex flex-col gap-4 laptop:grid laptop:grid-cols-2 laptop:items-start laptop:gap-5">
+        {PATH_LEVELS.map((level) => {
+          const lessons = LESSONS.filter((l) => l.level === level);
+          const solid = lessons.filter((l) => lessonStatus(l, progress).state === "solid").length;
+          return (
+            <Card key={level} aria-labelledby={`level-${level}`} className="flex flex-col gap-1">
+              <SectionTitle id={`level-${level}`} meta={`${solid} of ${lessons.length} solid`}>
+                {level}
+              </SectionTitle>
+              <List>
+                {lessons.map((l) => {
+                  const s = lessonStatus(l, progress);
                   return (
-                    <tr key={t.te} className="border-t-[1.5px] border-line">
-                      <td lang="ja" className="py-1.5 font-ja font-semibold">
-                        {t.from.join(" ")}
-                      </td>
-                      <td lang="ja" className="py-1.5 font-ja font-semibold text-accent">
-                        {t.te}
-                      </td>
-                      <td className="py-1.5 font-ja font-semibold">{v && <Example v={v} furigana={furigana} />}</td>
-                    </tr>
+                    <ListRow
+                      key={l.id}
+                      href={`${ROUTES.verbs}/${l.id}`}
+                      current={l.id === next?.id}
+                      lead={{ node: <LessonGlyph glyph={l.glyph} cover={LEVEL_COVER[l.level]} /> }}
+                      title={<Mixed text={l.title} />}
+                      chip={s.state === "solid" ? <StatusChip state="solid" /> : undefined}
+                      meta={s.state === "practising" ? `${l.sub} · ${s.recentRight} of last ${s.recent} right` : l.sub}
+                    />
                   );
                 })}
-              </tbody>
-            </table>
-          )}
-        </Card>
-      ))}
+              </List>
+            </Card>
+          );
+        })}
       </div>
 
-      <Card className={card}>
-        <h2 className="m-0 text-title font-bold">All the forms</h2>
-        <div className="-mx-5 overflow-x-auto px-5">
-          <table className="w-full min-w-[440px] border-collapse">
-            <caption className="sr-only">
-              Fifteen verbs in the dictionary, <span lang="ja">ます</span>, <span lang="ja">ない</span>, <span lang="ja">て</span> and{" "}
-              <span lang="ja">た</span> forms
-            </caption>
-            <thead>
-              <tr className="text-left text-meta text-ink2">
-                <th className="py-1 pr-3 font-bold">Verb</th>
-                {COLUMNS.map((c) => (
-                  <th key={c.form} lang="ja" className="py-1 pr-3 font-bold">
-                    {c.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {VERBS.map((v, i) => (
-                <tr key={v.base + v.ending} className={i ? "border-t-[1.5px] border-line" : ""}>
-                  <th scope="row" className="w-[6.5rem] py-1.5 pr-3 text-left font-normal">
-                    <span className="flex flex-col">
-                      <Ruby text={conjugate(v, "dictionary")} furigana={furigana} className="font-ja text-lead leading-ja font-semibold" />
-                      <span className="text-caption text-ink2">
-                        {v.meaning} · group {v.group}
-                      </span>
-                      {v.note && (
-                        <span className="text-caption font-bold text-ink2">
-                          <Mixed text={v.note} furigana={furigana} />
-                        </span>
-                      )}
-                    </span>
-                  </th>
-                  {COLUMNS.map((c) => (
-                    <td key={c.form} className="py-1.5 pr-3 align-top">
-                      <Ruby text={conjugate(v, c.form)} furigana={furigana} className="font-ja text-lead leading-ja font-semibold" />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <VerbTable furigana={furigana} />
     </div>
-  );
-}
-
-function Example({ v, furigana }: { v: Verb; furigana: boolean }) {
-  return (
-    <>
-      <Ruby text={conjugate(v, "dictionary")} furigana={furigana} /> → <Ruby text={conjugate(v, "te")} furigana={furigana} />
-    </>
   );
 }

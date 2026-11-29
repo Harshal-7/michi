@@ -46,6 +46,8 @@ export const ROUTES = {
   kanaGame: "/play/kana",
   /** Typed vocabulary practice, N5 to N3, Japanese → English and back (added 28 Nov 2026). */
   vocab: "/learn/vocab",
+  /** Verb forms: the groups, then one form at a time with practice, N5 to N3 (rebuilt 29 Nov 2026). */
+  verbs: "/learn/verbs",
 } as const;
 
 /** First match wins (the plan's "Day modes"). */
